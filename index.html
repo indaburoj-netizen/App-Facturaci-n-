@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Red Chamigo - Facturación IA & Stock (Gemini)</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold text-amber-400">Red Chamigo · Bodega & Bebidas</h1>
+        <p class="text-xs text-slate-400">Facturación SET/DNIT con Gemini IA · Stock · Ventas POS</p>
+      </div>
+      <nav class="flex flex-wrap gap-2 text-sm">
+        <button data-tab="facturas" class="tab-btn px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold">Cargar Factura</button>
+        <button data-tab="pos" class="tab-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">Ventas / POS</button>
+        <button data-tab="stock" class="tab-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">Stock</button>
+        <button data-tab="historial" class="tab-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">Historial</button>
+        <button data-tab="config" class="tab-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">Config</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <!-- TAB: CARGAR FACTURA -->
+    <section id="tab-facturas" class="tab-panel space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+        <h2 class="text-lg font-semibold text-amber-300">1. Lectura automática con Gemini IA</h2>
+        <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+          <input id="invoiceFile" type="file" accept="image/*,application/pdf" class="block w-full text-sm text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-800 file:text-amber-300 hover:file:bg-slate-700" />
+          <button id="btnScanAI" class="whitespace-nowrap px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold">Leer con Gemini IA</button>
+        </div>
+        <p id="aiStatus" class="text-xs text-slate-400">Subí una foto o PDF de una factura paraguaya (SET/DNIT) para autocompletar los campos.</p>
+      </div>
+
+      <form id="invoiceForm" class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+        <h2 class="text-lg font-semibold text-amber-300">2. Datos del Comprobante (Editable)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div>
+            <label class="block text-slate-400 mb-1">Proveedor / Razón Social</label>
+            <input id="fProveedor" required class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">RUC Proveedor</label>
+            <input id="fRuc" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" placeholder="80012345-6" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Fecha</label>
+            <input id="fFecha" type="date" required class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Tipo de Comprobante</label>
+            <select id="fTipo" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700">
+              <option value="Factura Electrónica">Factura Electrónica</option>
+              <option value="Factura Preimpresa">Factura Preimpresa</option>
+              <option value="Ticket / Autoimpresor">Ticket / Autoimpresor</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">N° Comprobante</label>
+            <input id="fNumero" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" placeholder="001-001-0001234" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Timbrado</label>
+            <input id="fTimbrado" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" placeholder="12345678" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Condición</label>
+            <select id="fCondicion" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700">
+              <option value="Contado">Contado</option>
+              <option value="Crédito">Crédito</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Gravada 10% (PYG)</label>
+            <input id="fGrav10" type="number" value="0" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Gravada 5% (PYG)</label>
+            <input id="fGrav5" type="number" value="0" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Exentas (PYG)</label>
+            <input id="fExenta" type="number" value="0" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">IVA Total (PYG)</label>
+            <input id="fIva" type="number" value="0" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Total Factura (PYG)</label>
+            <input id="fTotal" type="number" required value="0" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 font-bold text-amber-300" />
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-slate-300">Ítems de la factura</h3>
+            <button type="button" id="btnAddItemRow" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300">+ Agregar ítem</button>
+          </div>
+          <div id="invoiceItems" class="space-y-2"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
+          <label class="flex items-center gap-2 text-sm text-slate-300">
+            <input id="fSumarStock" type="checkbox" checked class="accent-amber-500" />
+            Sumar ítems automáticamente al stock
+          </label>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Guardar Factura</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- TAB: POS -->
+    <section id="tab-pos" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-lg font-semibold text-amber-300">Productos disponibles</h2>
+          <input id="posSearch" placeholder="Buscar bebida..." class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-sm" />
+        </div>
+        <div id="posGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+        <h2 class="text-lg font-semibold text-amber-300">Carrito de Venta</h2>
+        <div id="cartList" class="space-y-2 text-sm max-h-72 overflow-y-auto"></div>
+        <div class="border-t border-slate-800 pt-3 space-y-3">
+          <div class="flex justify-between font-bold text-lg">
+            <span>Total:</span>
+            <span id="cartTotal" class="text-amber-400">Gs. 0</span>
+          </div>
+          <select id="posMetodo" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm">
+            <option value="Efectivo PYG">Efectivo PYG</option>
+            <option value="Transferencia SIPAP">Transferencia SIPAP</option>
+            <option value="Tarjeta">Tarjeta</option>
+            <option value="QR">QR</option>
+          </select>
+          <button id="btnCheckout" class="w-full py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">Registrar Venta</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: STOCK -->
+    <section id="tab-stock" class="tab-panel hidden space-y-6">
+      <form id="stockForm" class="bg-slate-900 border border-slate-800 rounded-xl p-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3 text-sm">
+        <input id="sNombre" required placeholder="Producto (ej. Pilsen 1L)" class="md:col-span-2 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" />
+        <input id="sCategoria" placeholder="Categoría (Cerveza)" class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" />
+        <input id="sCosto" type="number" placeholder="Costo PYG" class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" />
+        <input id="sVenta" type="number" required placeholder="Venta PYG" class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" />
+        <input id="sCant" type="number" required placeholder="Stock" class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" />
+        <button type="submit" class="md:col-span-6 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-semibold">Agregar / Actualizar Producto</button>
+      </form>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="py-2">Producto</th>
+              <th>Categoría</th>
+              <th>Costo</th>
+              <th>Venta</th>
+              <th>Margen</th>
+              <th>Stock</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="stockTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB: HISTORIAL -->
+    <section id="tab-historial" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <p class="text-xs text-slate-400">Total Compras</p>
+          <p id="kpiCompras" class="text-xl font-bold text-rose-400">Gs. 0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <p class="text-xs text-slate-400">Total Ventas</p>
+          <p id="kpiVentas" class="text-xl font-bold text-emerald-400">Gs. 0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <p class="text-xs text-slate-400">Diferencia Bruta</p>
+          <p id="kpiGanancia" class="text-xl font-bold text-amber-400">Gs. 0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <p class="text-xs text-slate-400">IVA Crédito Fiscal</p>
+          <p id="kpiIva" class="text-xl font-bold text-sky-400">Gs. 0</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button id="btnExportComprasCSV" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">Exportar Compras CSV</button>
+        <button id="btnExportVentasCSV" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">Exportar Ventas CSV</button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 overflow-x-auto">
+          <h3 class="font-semibold text-amber-300 mb-3">Facturas de Compra</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr><th class="py-2">Fecha</th><th>Proveedor</th><th>N°</th><th>IVA</th><th>Total</th></tr>
+            </thead>
+            <tbody id="histCompras"></tbody>
+          </table>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 overflow-x-auto">
+          <h3 class="font-semibold text-amber-300 mb-3">Ventas Registradas</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr><th class="py-2">Fecha</th><th>Método</th><th>Ítems</th><th>Total</th></tr>
+            </thead>
+            <tbody id="histVentas"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: CONFIG -->
+    <section id="tab-config" class="tab-panel hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+        <h2 class="text-lg font-semibold text-amber-300">Configuración de Gemini IA</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div>
+            <label class="block text-slate-400 mb-1">Gemini API Key (guardada solo en tu navegador)</label>
+            <input id="cfgApiKey" type="password" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Modelo</label>
+            <input id="cfgModel" value="gemini-2.5-flash" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700" />
+          </div>
+        </div>
+        <button id="btnSaveCfg" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold">Guardar Configuración de IA</button>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+        <h2 class="text-lg font-semibold text-amber-300">Datos y Respaldo</h2>
+        <div class="flex flex-wrap gap-3 text-sm">
+          <button id="btnLoadDemo" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 font-semibold">Cargar datos de ejemplo</button>
+          <button id="btnBackupJSON" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700">Exportar respaldo JSON</button>
+          <label class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer">
+            Importar respaldo JSON
+            <input id="importJSON" type="file" accept="application/json" class="hidden" />
+          </label>
+          <button id="btnClearData" class="px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-600">Borrar todo</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const fmt = n => 'Gs. ' + (Number(n) || 0).toLocaleString('es-PY');
+    const getStore = (k, d) => JSON.parse(localStorage.getItem(k) || JSON.stringify(d));
+    const setStore = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+    let state = {
+      config: getStore('rc_config', { apiKey: '', model: 'gemini-2.5-flash' }),
+      stock: getStore('rc_stock', []),
+      compras: getStore('rc_compras', []),
+      ventas: getStore('rc_ventas', []),
+      cart: []
+    };
+
+    const saveAll = () => {
+      setStore('rc_config', state.config);
+      setStore('rc_stock', state.stock);
+      setStore('rc_compras', state.compras);
+      setStore('rc_ventas', state.ventas);
+    };
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('bg-amber-500', 'text-slate-950', 'font-semibold');
+          b.classList.add('bg-slate-800');
+        });
+        btn.classList.add('bg-amber-500', 'text-slate-950', 'font-semibold');
+        btn.classList.remove('bg-slate-800');
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+        renderAll();
+      });
+    });
+
+    // Invoice item rows
+    const addItemRow = (item = { nombre: '', cantidad: 1, costo: 0 }) => {
+      const div = document.createElement('div');
+      div.className = 'grid grid-cols-12 gap-2 item-row';
+      div.innerHTML = `
+        <input class="col-span-6 px-2.5 py-1.5 rounded bg-slate-800 border border-slate-700 text-sm i-nombre" placeholder="Producto" value="${item.nombre || ''}" />
+        <input type="number" class="col-span-2 px-2.5 py-1.5 rounded bg-slate-800 border border-slate-700 text-sm i-cant" placeholder="Cant." value="${item.cantidad || 1}" />
+        <input type="number" class="col-span-3 px-2.5 py-1.5 rounded bg-slate-800 border border-slate-700 text-sm i-costo" placeholder="Costo Unit." value="${item.costo || 0}" />
+        <button type="button" class="col-span-1 rounded bg-rose-800/70 hover:bg-rose-700 text-xs">X</button>
+      `;
+      div.querySelector('button').onclick = () => div.remove();
+      document.getElementById('invoiceItems').appendChild(div);
+    };
+    document.getElementById('btnAddItemRow').onclick = () => addItemRow();
+    addItemRow();
+    document.getElementById('fFecha').value = new Date().toISOString().slice(0, 10);
+
+    // Gemini AI Scan
+    document.getElementById('btnScanAI').onclick = async () => {
+      const status = document.getElementById('aiStatus');
+      const file = document.getElementById('invoiceFile').files[0];
+      if (!state.config.apiKey) {
+        status.textContent = 'Configurá primero tu Gemini API Key en la pestaña Config.';
+        status.className = 'text-xs text-rose-400';
+        return;
+      }
+      if (!file) {
+        status.textContent = 'Seleccioná una imagen o PDF de factura.';
+        status.className = 'text-xs text-amber-400';
+        return;
+      }
+      status.textContent = 'Leyendo factura con Gemini IA...';
+      status.className = 'text-xs text-sky-400';
+      try {
+        const base64 = await new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result.split(',')[1]);
+          r.onerror = rej;
+          r.readAsDataURL(file);
+        });
+        const prompt = `Extrae los datos de esta factura de Paraguay (SET/DNIT) y responde UNICAMENTE con un objeto JSON válido (sin markdown):
+{
+  "proveedor": "",
+  "ruc": "",
+  "fecha": "YYYY-MM-DD",
+  "tipo": "Factura Electrónica",
+  "numero": "",
+  "timbrado": "",
+  "condicion": "Contado",
+  "gravada10": 0,
+  "gravada5": 0,
+  "exenta": 0,
+  "iva": 0,
+  "total": 0,
+  "items": [{"nombre": "", "cantidad": 1, "costo": 0}]
+}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.config.model || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(state.config.apiKey)}`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type, data: base64 } }] }]
+          })
+        });
+        const json = await resp.json();
+        if (!resp.ok) throw new Error(json.error?.message || 'Error en la API de Gemini');
+        const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cleaned = rawText.replace(/```json|```/g, '').trim();
+        const data = JSON.parse(cleaned);
+        document.getElementById('fProveedor').value = data.proveedor || '';
+        document.getElementById('fRuc').value = data.ruc || '';
+        if (data.fecha) document.getElementById('fFecha').value = data.fecha;
+        if (data.numero) document.getElementById('fNumero').value = data.numero;
+        if (data.timbrado) document.getElementById('fTimbrado').value = data.timbrado;
+        if (data.condicion) document.getElementById('fCondicion').value = data.condicion;
+        document.getElementById('fGrav10').value = data.gravada10 || 0;
+        document.getElementById('fGrav5').value = data.gravada5 || 0;
+        document.getElementById('fExenta').value = data.exenta || 0;
+        document.getElementById('fIva').value = data.iva || 0;
+        document.getElementById('fTotal').value = data.total || 0;
+        document.getElementById('invoiceItems').innerHTML = '';
+        (data.items && data.items.length ? data.items : [{ nombre: '', cantidad: 1, costo: 0 }]).forEach(addItemRow);
+        status.textContent = 'Factura leída correctamente. Revisá los campos antes de guardar.';
+        status.className = 'text-xs text-emerald-400';
+      } catch (err) {
+        status.textContent = 'Error: ' + err.message;
+        status.className = 'text-xs text-rose-400';
+      }
+    };
+
+    // Save invoice
+    document.getElementById('invoiceForm').onsubmit = (e) => {
+      e.preventDefault();
+      const items = [...document.querySelectorAll('.item-row')].map(row => ({
+        nombre: row.querySelector('.i-nombre').value.trim(),
+        cantidad: Number(row.querySelector('.i-cant').value) || 0,
+        costo: Number(row.querySelector('.i-costo').value) || 0
+      })).filter(i => i.nombre);
+      const compra = {
+        id: Date.now(),
+        proveedor: document.getElementById('fProveedor').value.trim(),
+        ruc: document.getElementById('fRuc').value.trim(),
+        fecha: document.getElementById('fFecha').value,
+        tipo: document.getElementById('fTipo').value,
+        numero: document.getElementById('fNumero').value.trim(),
+        timbrado: document.getElementById('fTimbrado').value.trim(),
+        condicion: document.getElementById('fCondicion').value,
+        grav10: Number(document.getElementById('fGrav10').value) || 0,
+        grav5: Number(document.getElementById('fGrav5').value) || 0,
+        exenta: Number(document.getElementById('fExenta').value) || 0,
+        iva: Number(document.getElementById('fIva').value) || 0,
+        total: Number(document.getElementById('fTotal').value) || 0,
+        items
+      };
+      state.compras.unshift(compra);
+      if (document.getElementById('fSumarStock').checked) {
+        items.forEach(it => {
+          const found = state.stock.find(p => p.nombre.toLowerCase() === it.nombre.toLowerCase());
+          if (found) {
+            found.stock += it.cantidad;
+            if (it.costo > 0) found.costo = it.costo;
+          } else {
+            state.stock.push({
+              id: Date.now() + Math.random(),
+              nombre: it.nombre,
+              categoria: 'Bebidas',
+              costo: it.costo,
+              venta: Math.round(it.costo * 1.3),
+              stock: it.cantidad
+            });
+          }
+        });
+      }
+      saveAll();
+      e.target.reset();
+      document.getElementById('fFecha').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('invoiceItems').innerHTML = '';
+      addItemRow();
+      alert('Factura guardada correctamente.');
+      renderAll();
+    };
+
+    // Stock form
+    document.getElementById('stockForm').onsubmit = (e) => {
+      e.preventDefault();
+      const nombre = document.getElementById('sNombre').value.trim();
+      const found = state.stock.find(p => p.nombre.toLowerCase() === nombre.toLowerCase());
+      const obj = {
+        id: found ? found.id : Date.now(),
+        nombre,
+        categoria: document.getElementById('sCategoria').value.trim() || 'Bebidas',
+        costo: Number(document.getElementById('sCosto').value) || 0,
+        venta: Number(document.getElementById('sVenta').value) || 0,
+        stock: Number(document.getElementById('sCant').value) || 0
+      };
+      if (found) Object.assign(found, obj);
+      else state.stock.push(obj);
+      saveAll();
+      e.target.reset();
+      renderAll();
+    };
+
+    // Checkout
+    document.getElementById('btnCheckout').onclick = () => {
+      if (!state.cart.length) return alert('El carrito está vacío.');
+      let total = 0;
+      state.cart.forEach(c => {
+        const prod = state.stock.find(p => p.id === c.id);
+        if (prod) prod.stock = Math.max(0, prod.stock - c.cant);
+        total += c.venta * c.cant;
+      });
+      state.ventas.unshift({
+        id: Date.now(),
+        fecha: new Date().toISOString().slice(0, 10),
+        metodo: document.getElementById('posMetodo').value,
+        items: state.cart.map(c => `${c.cant}x ${c.nombre}`).join(', '),
+        total
+      });
+      state.cart = [];
+      saveAll();
+      alert('Venta registrada por ' + fmt(total));
+      renderAll();
+    };
+
+    // Config & backup
+    document.getElementById('btnSaveCfg').onclick = () => {
+      state.config.apiKey = document.getElementById('cfgApiKey').value.trim();
+      state.config.model = document.getElementById('cfgModel').value.trim() || 'gemini-2.5-flash';
+      saveAll();
+      alert('Configuración guardada en este navegador.');
+    };
+    document.getElementById('btnLoadDemo').onclick = () => {
+      state.stock = [
+        { id: 1, nombre: 'Pilsen 1L', categoria: 'Cerveza', costo: 7500, venta: 10000, stock: 24 },
+        { id: 2, nombre: 'Brahma Lata 350ml', categoria: 'Cerveza', costo: 4200, venta: 6000, stock: 36 },
+        { id: 3, nombre: 'Coca-Cola 2L', categoria: 'Gaseosa', costo: 10500, venta: 14000, stock: 12 },
+        { id: 4, nombre: 'Hielo Bolsa 3kg', categoria: 'Hielo', costo: 5000, venta: 8000, stock: 5 }
+      ];
+      state.compras = [
+        { id: 101, fecha: new Date().toISOString().slice(0,10), proveedor: 'Distribuidora Central S.A.', numero: '001-001-0045123', iva: 50000, total: 550000 }
+      ];
+      saveAll();
+      renderAll();
+      alert('Datos de ejemplo cargados.');
+    };
+    document.getElementById('btnBackupJSON').onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'red_chamigo_backup.json';
+      a.click();
+    };
+    document.getElementById('importJSON').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const data = JSON.parse(await file.text());
+      state = { ...state, ...data, cart: [] };
+      saveAll();
+      renderAll();
+      alert('Respaldo importado.');
+    };
+    document.getElementById('btnClearData').onclick = () => {
+      if (!confirm('¿Borrar todos los datos locales?')) return;
+      localStorage.clear();
+      location.reload();
+    };
+
+    const exportCSV = (rows, filename) => {
+      if (!rows.length) return alert('Sin datos para exportar.');
+      const keys = Object.keys(rows[0]);
+      const csv = [keys.join(','), ...rows.map(r => keys.map(k => `"${String(r[k] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = filename;
+      a.click();
+    };
+    document.getElementById('btnExportComprasCSV').onclick = () => exportCSV(state.compras, 'compras_red_chamigo.csv');
+    document.getElementById('btnExportVentasCSV').onclick = () => exportCSV(state.ventas, 'ventas_red_chamigo.csv');
+
+    document.getElementById('posSearch').oninput = () => renderAll();
+
+    function renderAll() {
+      document.getElementById('cfgApiKey').value = state.config.apiKey || '';
+      document.getElementById('cfgModel').value = state.config.model || 'gemini-2.5-flash';
+
+      // Stock table
+      document.getElementById('stockTable').innerHTML = state.stock.map(p => {
+        const margen = p.costo > 0 ? Math.round(((p.venta - p.costo) / p.costo) * 100) + '%' : '-';
+        const low = p.stock <= 6 ? 'text-rose-400 font-bold' : 'text-emerald-400';
+        return `<tr class="border-b border-slate-800/60">
+          <td class="py-2 font-medium">${p.nombre}</td>
+          <td class="text-slate-400">${p.categoria}</td>
+          <td>${fmt(p.costo)}</td>
+          <td>${fmt(p.venta)}</td>
+          <td>${margen}</td>
+          <td class="${low}">${p.stock}</td>
+          <td><button onclick="delStock(${p.id})" class="text-xs text-rose-400 hover:underline">Eliminar</button></td>
+        </tr>`;
+      }).join('');
+
+      // POS Grid
+      const q = document.getElementById('posSearch').value.toLowerCase();
+      document.getElementById('posGrid').innerHTML = state.stock
+        .filter(p => p.nombre.toLowerCase().includes(q))
+        .map(p => `<button onclick="addToCart(${p.id})" class="text-left p-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700">
+          <div class="font-semibold text-sm">${p.nombre}</div>
+          <div class="text-amber-400 text-xs mt-1">${fmt(p.venta)}</div>
+          <div class="text-slate-400 text-xs">Stock: ${p.stock}</div>
+        </button>`).join('');
+
+      // Cart
+      let total = 0;
+      document.getElementById('cartList').innerHTML = state.cart.map((c, idx) => {
+        total += c.venta * c.cant;
+        return `<div class="flex justify-between items-center bg-slate-800 px-3 py-2 rounded">
+          <span>${c.cant}x ${c.nombre}</span>
+          <div class="flex items-center gap-2">
+            <span class="text-amber-300">${fmt(c.venta * c.cant)}</span>
+            <button onclick="state.cart.splice(${idx},1);renderAll()" class="text-rose-400 text-xs">X</button>
+          </div>
+        </div>`;
+      }).join('');
+      document.getElementById('cartTotal').textContent = fmt(total);
+
+      // Historial KPIs
+      const sumCompras = state.compras.reduce((a, b) => a + (Number(b.total) || 0), 0);
+      const sumVentas = state.ventas.reduce((a, b) => a + (Number(b.total) || 0), 0);
+      const sumIva = state.compras.reduce((a, b) => a + (Number(b.iva) || 0), 0);
+      document.getElementById('kpiCompras').textContent = fmt(sumCompras);
+      document.getElementById('kpiVentas').textContent = fmt(sumVentas);
+      document.getElementById('kpiGanancia').textContent = fmt(sumVentas - sumCompras);
+      document.getElementById('kpiIva').textContent = fmt(sumIva);
+
+      document.getElementById('histCompras').innerHTML = state.compras.map(c => `<tr class="border-b border-slate-800/60">
+        <td class="py-1.5">${c.fecha}</td><td>${c.proveedor}</td><td>${c.numero || '-'}</td><td>${fmt(c.iva)}</td><td class="font-semibold">${fmt(c.total)}</td>
+      </tr>`).join('');
+      document.getElementById('histVentas').innerHTML = state.ventas.map(v => `<tr class="border-b border-slate-800/60">
+        <td class="py-1.5">${v.fecha}</td><td>${v.metodo}</td><td>${v.items}</td><td class="font-semibold text-emerald-400">${fmt(v.total)}</td>
+      </tr>`).join('');
+    }
+
+    window.delStock = (id) => {
+      state.stock = state.stock.filter(p => p.id !== id);
+      saveAll();
+      renderAll();
+    };
+    window.addToCart = (id) => {
+      const prod = state.stock.find(p => p.id === id);
+      if (!prod || prod.stock <= 0) return alert('Sin stock.');
+      const existing = state.cart.find(c => c.id === id);
+      if (existing) existing.cant += 1;
+      else state.cart.push({ id: prod.id, nombre: prod.nombre, venta: prod.venta, cant: 1 });
+      renderAll();
+    };
+
+    renderAll();
+  </script>
+</body>
+</html>
